@@ -27,6 +27,9 @@ void modified_polarization_midrapidity_linear(double pT, double phi, pdg_particl
 //same as the previous function but includes the rapidity dependence.
 void modified_polarization_rapidity_linear(double pT, double phi, double y_rap, pdg_particle particle, vector<element> &freeze_out_sup, ofstream &fileout);
 
+//uses the formula by Liu and Yin for the polarization calculation, includes the rapidity dependence.
+void liu_yin_polarization_rapidity_linear(double pT, double phi, double y_rap, pdg_particle particle, vector<element> &freeze_out_sup, ofstream &fileout);
+
 //Same as "polarization_midrapidity", but the table now includes the rapidity "y":
 //pt phi y denominator numerator_varpi numerator_xi
 void polarization_exact_rapidity(double pT, double phi, double y_rap, pdg_particle particle, vector<element> &freeze_out_sup, ofstream &fileout);

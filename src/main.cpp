@@ -10,6 +10,8 @@
 // The flag "-R" must be added in the execution command to include the dependency on rapidity in the polarization calculation (instead of just at midrapidity).
 // The flag "-N" must be added in the execution command to use the improved formula for polarization calculation,
 // otherwise the isothermal-approximation formula will be used.
+// The flag "-U" must be added in the execution command to use the formula by Liu and Yin for polarization calculation,
+// otherwise the isothermal-approximation formula will be used.
 
 using namespace std;
 
@@ -19,6 +21,7 @@ bool decay = false;
 bool isoth = false;		// to use isothermal-approximation formula for polarization
 bool rapidity = false;	// to compute polarization as a function of rapidity (instead of at midrapidity)
 bool new_formula = false;	// to use the improved formula applied to the isothermal hypersurface
+bool liu_yin_formula = false;	// to use the formula by Liu and Yin for polarization calculation
 
 if(argc<3){
     cout<< "INVALID SINTAX!"<<endl;
@@ -40,10 +43,22 @@ if(argc>3){
 		} else if (argv[i]=="-N"s) {
 			new_formula = true;
 			cout << "Using the improved formula for the polarization calculation" << endl;
+		} else if (argv[i]=="-U"s) {
+			liu_yin_formula = true;
+			cout << "Using the Liu and Yin formula for the polarization calculation" << endl;
 		} else {
 			cout << "Unknown flag ignored: " << argv[i] << endl;
 		}
 	}
+}
+
+if (new_formula && liu_yin_formula) {
+    cerr << "Options -N and -U are mutually exclusive." << endl;
+    return 1;
+}
+if (liu_yin_formula && !rapidity) {
+    cerr << "The Liu-Yin formula currently requires -R." << endl;
+    return 1;
 }
 
 string surface_file = argv[1];
@@ -60,6 +75,8 @@ if (isoth) {
 		} else {
 			output_filename = "/primary_isothermal_midrapidity_improved";
 		}
+	} else if (liu_yin_formula) {
+		output_filename = "/primary_isothermal_liu_yin_rapidity";
 	} else {
 		if (rapidity) {
 			output_filename = "/primary_isothermal_rapidity";
@@ -75,6 +92,12 @@ if (isoth) {
 		} else {
 			output_filename = "/primary";
 		}
+	} else if (liu_yin_formula) {
+		if (rapidity) {
+			output_filename = "/primary_liu_yin_rapidity";
+		} else {
+			output_filename = "/primary_liu_yin_midrapidity";
+		}
 	} else {
 		if (rapidity) {
 			output_filename = "/primary_super-vhlle_rapidity";
@@ -87,9 +110,9 @@ if (isoth) {
 int size_pt = 30;
 int size_phi = 30;
 int size_y = 20;
-vector<double> pT = linspace(0.4,6.2,size_pt);
+vector<double> pT = linspace(0.1,4,size_pt);
 vector<double> phi =  linspace(0,2*PI,size_phi);
-vector<double> y_rap =  linspace(-0.5,0.5,size_y);
+vector<double> y_rap =  linspace(-1,1,size_y);
 
 string name_file_primary = output_folder + output_filename;
 std::filesystem::path f{name_file_primary};
@@ -108,10 +131,12 @@ if(!primary_exists){
 		for(double ipt : pT){
 			for(double iphi : phi){
 				for(double iy : y_rap){
-					if (!new_formula) {
-						polarization_exact_rapidity(ipt, iphi, iy, Lambda, hypersup, fout);	// isothermal-approx formula
-					} else {
+					if (new_formula) {
 						modified_polarization_rapidity_linear(ipt, iphi, iy, Lambda, hypersup, fout);	// improved formula [2509.14301]
+					} else if (liu_yin_formula) {
+						liu_yin_polarization_rapidity_linear(ipt, iphi, iy, Lambda, hypersup, fout);	// formula by Liu and Yin
+					} else {
+						polarization_exact_rapidity(ipt, iphi, iy, Lambda, hypersup, fout);	// isothermal-approx formula
 					}
 				}
 			}
